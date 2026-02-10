@@ -5,7 +5,6 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.navigation.fragment.findNavController
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.foundation.layout.*
@@ -14,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.task2.logic.RoboEvent
 import com.example.task2.ui.RoboFace
 import com.example.task2.ui.RoboViewModel
 
@@ -31,6 +29,7 @@ class FirstFragment : Fragment() {
             setContent {
                 val viewModel: RoboViewModel = viewModel()
                 val state by viewModel.state.collectAsState()
+                val inputs by viewModel.inputs.collectAsState()
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize()
@@ -44,28 +43,68 @@ class FirstFragment : Fragment() {
                                 .align(Alignment.BottomCenter)
                                 .padding(16.dp)
                                 .fillMaxWidth(),
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
                             shape = MaterialTheme.shapes.medium,
-                            tonalElevation = 4.dp
+                            tonalElevation = 8.dp
                         ) {
-                            Column(modifier = Modifier.padding(8.dp)) {
+                            Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = "Current State: ${state::class.simpleName}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    modifier = Modifier.padding(bottom = 8.dp)
+                                    text = "State: ${state.name}",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = MaterialTheme.colorScheme.primary
                                 )
+                                
+                                Spacer(modifier = Modifier.height(8.dp))
+                                
+                                // Debug info
+                                Text(
+                                    text = "Face detected: ${inputs.faceDetected}",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Text(
+                                    text = "Sound level: ${String.format("%.2f", inputs.soundLevel)}",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Text(
+                                    text = "Shake detected: ${inputs.shakeDetected}",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Text(
+                                    text = "Proximity Near: ${inputs.proximityNear}",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+
+                                Spacer(modifier = Modifier.height(16.dp))
+
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Button(onClick = { viewModel.onEvent(RoboEvent.FaceDetected) }) {
-                                        Text("Face Detected")
+                                    Button(
+                                        onClick = { viewModel.onFaceDetected(!inputs.faceDetected) },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(if (inputs.faceDetected) "Lost Face" else "Detect Face")
                                     }
-                                    Button(onClick = { viewModel.onEvent(RoboEvent.FaceLost) }) {
-                                        Text("Face Lost")
-                                    }
-                                    Button(onClick = { viewModel.onEvent(RoboEvent.LoudSound) }) {
+                                    Button(
+                                        onClick = { 
+                                            viewModel.onSoundLevelChanged(if (inputs.soundLevel > 0f) 0f else 0.8f) 
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
                                         Text("Loud Sound")
+                                    }
+                                    Button(
+                                        onClick = { viewModel.onShakeDetected() },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Shake")
+                                    }
+                                    Button(
+                                        onClick = { viewModel.onProximityChanged(!inputs.proximityNear) },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(if (inputs.proximityNear) "Prox Away" else "Prox Near")
                                     }
                                 }
                             }
@@ -74,13 +113,5 @@ class FirstFragment : Fragment() {
                 }
             }
         }
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
     }
 }
